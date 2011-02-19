@@ -121,7 +121,7 @@ Email::ARF::Report objects.
 =head2 create_report
 
   my $report = Email::ARF::Hotmail->create_report($message);
-  
+
 Creates an Email::ARF::Report object or dies with an error if the message
 cannot be parsed as a hotmail abuse report.
 
