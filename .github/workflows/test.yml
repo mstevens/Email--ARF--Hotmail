@@ -1,0 +1,46 @@
+name: Perl tests
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    container: perl:5.42
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Trust the mounted checkout for Git::GatherDir
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Install build, runtime and author dependencies
+        id: deps
+        run: |
+          perl -v
+          cpanm Dist::Zilla Pod::Markdown
+          dzil authordeps --missing | xargs -r cpanm
+          dzil listdeps --author --missing | xargs -r cpanm
+          # The POD tests otherwise skip when their dependencies cannot load.
+          perl -e 'use Test::Pod 1.00;'
+          perl -e 'use Test::Pod::Coverage 1.00;'
+
+      - name: Test the unpacked CPAN distribution
+        run: |
+          dzil build
+          dist=$(mktemp -d)
+          tar -xzf Email-ARF-Hotmail-*.tar.gz -C "$dist" --strip-components=1
+          cd "$dist"
+          perl Makefile.PL
+          make
+          make test
+
+      - name: Run author and release tests
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: dzil test --release
