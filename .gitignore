@@ -1,6 +1,14 @@
-MYMETA.json
-MYMETA.yml
 Makefile
 blib/
 pm_to_blib
-*.tar.gz
+
+/.build/
+/Email-ARF-Hotmail-*/
+/Email-ARF-Hotmail-*.tar.gz
+/Makefile.PL
+/Makefile.old
+/MYMETA.*
+/META.json
+/META.yml
+/MANIFEST
+/MANIFEST.bak

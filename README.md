@@ -1,0 +1,67 @@
+# NAME
+
+Email::ARF::Hotmail - Convert legacy Hotmail complaints to ARF (deprecated)
+
+# DEPRECATION
+
+Microsoft began switching its Junk Email Reporting Program (JMRP) to
+standard Abuse Reporting Format (ARF) in June 2026. For these reports,
+pass the complete message directly to [Email::ARF::Report](https://metacpan.org/pod/Email%3A%3AARF%3A%3AReport):
+
+    use Email::ARF::Report;
+
+    my $report = Email::ARF::Report->new($message);
+
+The new reports can omit the original recipient address. If you need to
+identify a recipient, match a unique Message-ID from the original message
+against your delivery records.
+
+# SYNOPSIS
+
+For archived complaints in Hotmail's proprietary format:
+
+    use Email::ARF::Hotmail;
+
+    my $report = Email::ARF::Hotmail->create_report($message);
+    my $ip = $report->field('Source-IP');
+
+# DESCRIPTION
+
+This module converts legacy Hotmail complaints into [Email::ARF::Report](https://metacpan.org/pod/Email%3A%3AARF%3A%3AReport)
+objects. It extracts the source IPv4 address from the subject and, when
+present, the recipient from the `X-HmXmrOriginalRecipient` header.
+
+# METHODS
+
+## create\_report
+
+Accepts a raw legacy complaint message and returns an [Email::ARF::Report](https://metacpan.org/pod/Email%3A%3AARF%3A%3AReport)
+object. Dies if the sender or subject is unrecognised. Matching the sender
+header does not authenticate the complaint.
+
+# LIMITATIONS
+
+The embedded original message may still need quoted-printable decoding.
+
+# SEE ALSO
+
+[Microsoft Smart Network Data Services](https://substrate.office.com/ip-domain-management-snds/snds),
+[Postmastery's report on the JMRP transition](https://www.postmastery.com/outlook-feedback-loop-is-transitioning-to-arf-recipient-address-no-longer-available/)
+
+# AUTHOR
+
+Michael Stevens <mstevens@mstevens.org>
+
+# CONTRIBUTORS
+
+Mark Zealey
+
+# COPYRIGHT AND LICENSE
+
+This software is copyright (c) 2010-2026 by Michael Stevens.
+
+This is free software; you can redistribute it and/or modify it under
+the same terms as the Perl 5 programming language system itself.
+
+The full text of the license can be found in the
+`LICENSE` file included with this distribution.
