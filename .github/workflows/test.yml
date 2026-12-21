@@ -9,6 +9,9 @@ jobs:
   test:
     runs-on: ubuntu-latest
     container: perl:5.42
+    env:
+      PERL5LIB: /tmp/perl5/lib/perl5
+      PERL_CPANM_OPT: --local-lib=/tmp/perl5 --notest
     defaults:
       run:
         shell: bash
@@ -20,16 +23,32 @@ jobs:
       - name: Trust the mounted checkout for Git::GatherDir
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
-      - name: Install build, runtime and author dependencies
-        id: deps
+      - name: Identify the Perl build and refresh dependencies monthly
+        id: perl
         run: |
-          perl -v
+          echo "/tmp/perl5/bin" >> "$GITHUB_PATH"
+          echo "build=$(perl -MConfig -e 'print Config::config_sh()' | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "month=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache installed Perl dependencies
+        uses: actions/cache@v6
+        id: cache
+        with:
+          path: /tmp/perl5
+          key: perl-${{ runner.arch }}-${{ steps.perl.outputs.build }}-${{ steps.perl.outputs.month }}-${{ hashFiles('dist.ini', 'weaver.ini', '.github/workflows/test.yml') }}
+
+      - name: Install build, runtime and author dependencies
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
           cpanm Dist::Zilla Pod::Markdown
           dzil authordeps --missing | xargs -r cpanm
           dzil listdeps --author --missing | xargs -r cpanm
-          # The POD tests otherwise skip when their dependencies cannot load.
-          perl -e 'use Test::Pod 1.00;'
-          perl -e 'use Test::Pod::Coverage 1.00;'
+
+      - name: Verify author dependencies
+        id: deps
+        run: |
+          dzil --version
+          perl -MTest::Pod -MTest::Pod::Coverage -e 1
 
       - name: Test the unpacked CPAN distribution
         run: |
